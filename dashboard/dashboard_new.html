@@ -1091,7 +1091,7 @@
             map = L.map('map').setView([-7.8, 112.5], 8);
             
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: 'OpenStreetMap contributors',
+                attribution: '© OpenStreetMap contributors',
                 maxZoom: 18
             }).addTo(map);
 
@@ -1534,186 +1534,73 @@
             });
         }
 
-        // East Java regencies/cities coordinates (simplified for example)
-        const eastJavaRegions = [
-            {
-                name: 'Surabaya',
-                coordinates: [[-7.25, 112.65], [-7.25, 112.85], [-7.35, 112.85], [-7.35, 112.65]],
-                data: {
-                    total: 45,
-                    pending: 15,
-                    approved: 25,
-                    rejected: 5,
-                    processing: 10
-                },
-                status: 'approved' // Overall status for the region
-            },
-            // Add more regencies/cities here following the same format
-            {
-                name: 'Sidoarjo',
-                coordinates: [[-7.4, 112.6], [-7.4, 112.8], [-7.5, 112.8], [-7.5, 112.6]],
-                data: {
-                    total: 32,
-                    pending: 10,
-                    approved: 15,
-                    rejected: 5,
-                    processing: 2
-                },
-                status: 'pending'
-            },
-            // Add more regencies/cities...
-            // For brevity, I'm showing just 2 regions. In a real implementation,
-            // you would include all 38 regencies/cities of East Java
-        ];
-
-        // Status colors
-        const statusColors = {
-            pending: '#FFC107',     // Yellow
-            approved: '#4CAF50',    // Green
-            rejected: '#F44336',    // Red
-            processing: '#2196F3'   // Blue
-        };
-
-        // Initialize Map
-        function initMap() {
-            // Create map centered on East Java
-            map = L.map('map').setView([-7.5, 112.5], 8);
-            
-            // Add OpenStreetMap tiles
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: 'OpenStreetMap contributors'
-            }).addTo(map);
-
-            // Add regions to map
-            eastJavaRegions.forEach(region => {
-                const color = statusColors[region.status] || '#999999';
-                
-                // Create polygon for the region
-                const polygon = L.polygon(region.coordinates, {
-                    color: color,
-                    weight: 1,
-                    fillOpacity: 0.5
-                }).addTo(map);
-
-                // Create popup content
-                const popupContent = `
-                    <div class="map-popup">
-                        <h3>${region.name}</h3>
-                        <div class="map-stats">
-                            <div>Total: <strong>${region.data.total}</strong></div>
-                            <div>Pending: <strong>${region.data.pending}</strong></div>
-                            <div>Approved: <strong>${region.data.approved}</strong></div>
-                            <div>Rejected: <strong>${region.data.rejected}</strong></div>
-                            <div>Processing: <strong>${region.data.processing}</strong></div>
-                        </div>
-                    </div>
-                `;
-
-                // Bind popup to polygon
-                polygon.bindPopup(popupContent);
-
-                // Add hover effect
-                polygon.on('mouseover', function() {
-                    this.setStyle({
-                        weight: 3,
-                        fillOpacity: 0.7
-                    });
-                });
-
-                polygon.on('mouseout', function() {
-                    this.setStyle({
-                        weight: 1,
-                        fillOpacity: 0.5
-                    });
-                });
-            });
-
-            // Add legend
-            const legend = L.control({ position: 'bottomright' });
-            legend.onAdd = function() {
-                const div = L.DomUtil.create('div', 'map-legend');
-                div.innerHTML = `
-                    <h4>Status Legenda</h4>
-                    <div><i style="background:${statusColors.pending}"></i> Pending</div>
-                    <div><i style="background:${statusColors.approved}"></i> Disetujui</div>
-                    <div><i style="background:${statusColors.rejected}"></i> Ditolak</div>
-                    <div><i style="background:${statusColors.processing}"></i> Proses</div>
-                `;
-                return div;
-            };
-            legend.addTo(map);
-        }
-
-        // Add CSS for map legend
-        const style = document.createElement('style');
-        style.textContent = `
-            .map-legend {
-                background: white;
-                padding: 10px;
-                border-radius: 5px;
-                box-shadow: 0 0 15px rgba(0,0,0,0.2);
-                line-height: 1.5;
-                color: #555;
-            }
-            .map-legend h4 {
-                margin: 0 0 10px;
-                text-align: center;
-            }
-            .map-legend i {
-                width: 18px;
-                height: 18px;
-                float: left;
-                margin-right: 8px;
-                opacity: 0.7;
-            }
-            .map-popup {
-                padding: 5px;
-            }
-            .map-popup h3 {
-                margin: 0 0 10px;
-                text-align: center;
-                color: #333;
-            }
-            .map-stats div {
-                margin: 5px 0;
-                padding: 3px 0;
-                border-bottom: 1px solid #eee;
-            }
-            .map-stats div:last-child {
-                border-bottom: none;
-            }
-        `;
-        document.head.appendChild(style);
-
         // Initialize everything when page loads
         document.addEventListener('DOMContentLoaded', function() {
             // Add loading animation
             document.body.style.opacity = '0';
+            setTimeout(() => {
+                document.body.style.transition = 'opacity 0.5s ease-in-out';
+                document.body.style.opacity = '1';
+            }, 100);
             
-            // Initialize Select2
-            $('.select2').select2({
-                placeholder: 'Pilih opsi',
+            // Initialize Select2 for multi-select dropdowns (removed sector filter)
+            $('.multi-select').select2({
+                placeholder: 'Pilih beberapa opsi...',
                 allowClear: true,
                 width: '100%'
             });
-
-            // Initialize map
+            
+            // Initialize components
+            filteredData = [...allData];
             initMap();
-            
-            // Initialize charts and update UI
             initCharts();
-            applyFilters();
+            updateStats();
+            animateCounters();
             
-            // Add event listeners
-            document.getElementById('filterBtn').addEventListener('click', applyFilters);
-            document.getElementById('resetBtn').addEventListener('click', resetFilters);
-            
-            // Fade in content
-            setTimeout(() => {
-                document.body.style.transition = 'opacity 0.5s ease';
-                document.body.style.opacity = '1';
-            }, 100);
+            // Add scroll animations
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            });
+
+            document.querySelectorAll('.card, .stat-card, .growth-card, .map-section').forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                observer.observe(card);
+            });
+
+            // Close modal when clicking outside
+            document.getElementById('sectorModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeSectorModal();
+                }
+            });
+
+            // Close modal with Escape key
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeSectorModal();
+                }
+            });
         });
+
+        // Add custom styles for popup
+        const style = document.createElement('style');
+        style.textContent = `
+            .leaflet-popup-content-wrapper {
+                border-radius: 12px !important;
+                box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37) !important;
+            }
+            .leaflet-popup-tip {
+                border-top-color: rgba(255, 255, 255, 0.95) !important;
+            }
+        `;
+        document.head.appendChild(style);
     </script>
 </body>
 </html>
